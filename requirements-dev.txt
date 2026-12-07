@@ -1,0 +1,3 @@
+-r services/ipfs_node/requirements.txt
+-r services/uploader/requirements.txt
+pytest>=8

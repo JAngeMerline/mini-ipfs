@@ -1,0 +1,93 @@
+name: mini-ipfs
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: ipfs
+    POSTGRES_PASSWORD: ipfs
+    POSTGRES_DB: ipfs
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U ipfs -d ipfs"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+x-node: &node
+  build: ./services/ipfs_node
+  image: mini-ipfs/ipfs-node:latest
+  restart: unless-stopped
+  environment: &node-env
+    IPFS_CHUNK_SIZE: "262144"
+    IPFS_SYNC_INTERVAL: "3"
+
+services:
+  # Each node has its own Postgres: nodes share data only through replication.
+  postgres-1:
+    <<: *postgres
+    volumes: [pg1-data:/var/lib/postgresql/data]
+  postgres-2:
+    <<: *postgres
+    volumes: [pg2-data:/var/lib/postgresql/data]
+
+  ipfs-node-1:
+    <<: *node
+    container_name: ipfs-node-1
+    environment:
+      <<: *node-env
+      IPFS_SELF_URL: http://ipfs-node-1:8000
+      IPFS_PEER: http://ipfs-node-2:8000
+      DATABASE_URL: postgresql://ipfs:ipfs@postgres-1:5432/ipfs
+    ports: ["${NODE1_PORT:-8001}:8000"]
+    depends_on:
+      postgres-1: {condition: service_healthy}
+
+  ipfs-node-2:
+    <<: *node
+    container_name: ipfs-node-2
+    environment:
+      <<: *node-env
+      IPFS_SELF_URL: http://ipfs-node-2:8000
+      IPFS_PEER: http://ipfs-node-1:8000
+      DATABASE_URL: postgresql://ipfs:ipfs@postgres-2:5432/ipfs
+    ports: ["${NODE2_PORT:-8002}:8000"]
+    depends_on:
+      postgres-2: {condition: service_healthy}
+
+  # A replica that joins later (bonus task 2):
+  #   docker compose --profile extra up -d ipfs-node-3
+  # It only knows node 1; it learns the other nodes, and they learn it, by gossip.
+  postgres-3:
+    <<: *postgres
+    profiles: [extra]
+    volumes: [pg3-data:/var/lib/postgresql/data]
+
+  ipfs-node-3:
+    <<: *node
+    container_name: ipfs-node-3
+    profiles: [extra]
+    environment:
+      <<: *node-env
+      IPFS_SELF_URL: http://ipfs-node-3:8000
+      IPFS_PEER: http://ipfs-node-1:8000
+      DATABASE_URL: postgresql://ipfs:ipfs@postgres-3:5432/ipfs
+    ports: ["${NODE3_PORT:-8003}:8000"]
+    depends_on:
+      postgres-3: {condition: service_healthy}
+
+  uploader:
+    build: ./services/uploader
+    image: mini-ipfs/uploader:latest
+    container_name: ipfs-uploader
+    restart: unless-stopped
+    environment:
+      IPFS_NODE_URL: http://ipfs-node-1:8000
+      UPLOAD_ON_START: "1"
+    ports: ["${UPLOADER_PORT:-8090}:8000"]
+    depends_on:
+      ipfs-node-1: {condition: service_healthy}
+
+volumes:
+  pg1-data:
+  pg2-data:
+  pg3-data:
