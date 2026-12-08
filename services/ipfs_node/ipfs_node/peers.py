@@ -1,4 +1,3 @@
-"""Known peers and the HTTP client used to talk to them."""
 import threading
 import time
 from dataclasses import dataclass, field
@@ -46,7 +45,6 @@ class PeerRegistry:
                 self.add(url)
 
     def add(self, url: str, bootstrap: bool = False) -> bool:
-        """Add a peer; return True if it was not known before."""
         url = normalize_url(url or "")
         if not url or url == self.self_url or not url.startswith(("http://", "https://")):
             return False
@@ -91,7 +89,6 @@ class PeerRegistry:
         return urls
 
     def prune(self) -> list[str]:
-        """Forget discovered peers that have not answered for prune_after seconds."""
         now, removed = time.time(), []
         with self._lock:
             for url, p in list(self._peers.items()):
@@ -111,7 +108,7 @@ class PeerRegistry:
 
 class PeerClient:
     def __init__(self, http: Optional[httpx.Client] = None, timeout: float = 10.0):
-        # trust_env=False: node-to-node traffic never goes through an HTTP proxy from the env
+        # trust_env=False: ignore the system HTTP proxy
         self.http = http or httpx.Client(timeout=timeout, trust_env=False)
 
     def fetch_block(self, peer: str, cid: str) -> Optional[bytes]:

@@ -1,4 +1,3 @@
-"""HTTP API of an ipfs-node. Run with: uvicorn ipfs_node.main:create_app --factory"""
 import logging
 from contextlib import asynccontextmanager
 from typing import Optional

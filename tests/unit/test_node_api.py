@@ -132,7 +132,6 @@ def test_missing_data_is_fetched_from_peer_and_kept(cluster):
     cid = upload(a, data, replicate=False)["cid"]
     assert b.get(f"/files/{cid}/status").json()["pinned"] is False
 
-    # a single block on demand
     first_block = a.get(f"/manifests/{cid}").json()["chunks"][0]["cid"]
     assert b.get(f"/blocks/{first_block}").status_code == 200
     assert cluster.storages["b"].get_block(first_block) is not None
@@ -173,7 +172,7 @@ def test_new_replica_is_discovered_and_synced(cluster):
     assert "http://c" in [p["url"] for p in b.get("/peers").json()["peers"]]
 
     assert cluster.service("c").sync_from_peers() == 1
-    assert cluster.storages["c"].get_manifest(cid) is not None  # c holds the whole file
+    assert cluster.storages["c"].get_manifest(cid) is not None
 
     # new uploads to b are now pushed to c as well, even with a down
     cluster.stop("a")

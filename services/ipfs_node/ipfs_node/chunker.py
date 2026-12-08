@@ -1,4 +1,3 @@
-"""Splitting data into fixed-size chunks."""
 from typing import BinaryIO, Iterator
 
 DEFAULT_CHUNK_SIZE = 256 * 1024
@@ -10,19 +9,12 @@ def _check_chunk_size(chunk_size: int) -> None:
 
 
 def split_into_chunks(data: bytes, chunk_size: int = DEFAULT_CHUNK_SIZE) -> list[bytes]:
-    """Split bytes into chunks of exactly chunk_size; only the last may be shorter.
-
-    Empty input gives no chunks.
-    """
+    """Chunks of exactly chunk_size; only the last may be shorter."""
     _check_chunk_size(chunk_size)
     return [bytes(data[i:i + chunk_size]) for i in range(0, len(data), chunk_size)]
 
 
 def iter_chunks(stream: BinaryIO, chunk_size: int = DEFAULT_CHUNK_SIZE) -> Iterator[bytes]:
-    """Read a binary stream and yield chunks with the same boundaries as split_into_chunks.
-
-    Works with streams whose read() returns fewer bytes than asked for.
-    """
     _check_chunk_size(chunk_size)
     buf = bytearray()
     while True:

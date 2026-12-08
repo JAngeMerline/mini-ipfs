@@ -1,4 +1,3 @@
-"""Generates a Julia-set fractal PNG from a seed (same seed -> same image)."""
 import io
 import math
 from dataclasses import asdict, dataclass
@@ -49,7 +48,7 @@ def render_julia(params: FractalParams) -> Image.Image:
     rng = np.random.default_rng(params.seed + 1)
     phase = rng.uniform(0, 1, 3)
     rgb = 0.5 + 0.5 * np.cos(2 * np.pi * (t[..., None] * 3.0 + phase[None, None, :]))
-    rgb[alive] = 0.0  # points inside the set are black
+    rgb[alive] = 0.0
     img = Image.fromarray((rgb * 255).astype(np.uint8), "RGB")
 
     draw = ImageDraw.Draw(img)

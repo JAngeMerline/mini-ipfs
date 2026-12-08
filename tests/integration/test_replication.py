@@ -15,15 +15,13 @@ import pytest
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[2]
-# host ports; the same variables override them in docker-compose.yml
 NODE1, NODE2, NODE3, UPLOADER = (
     f"http://127.0.0.1:{os.getenv(var, default)}"
     for var, default in (("NODE1_PORT", "8001"), ("NODE2_PORT", "8002"),
                          ("NODE3_PORT", "8003"), ("UPLOADER_PORT", "8090"))
 )
 CHUNK = 256 * 1024
-# trust_env=False: talk to the local stack directly, never through a system/env HTTP proxy
-# (on Windows httpx picks up the system proxy, which may answer 502 for localhost).
+# trust_env=False: the Windows system proxy answers 502 for localhost
 HTTP = httpx.Client(trust_env=False)
 
 
@@ -114,7 +112,7 @@ def test_file_survives_node1_stop(files):
     sh("docker", "stop", "ipfs-node-1")
     try:
         with pytest.raises(httpx.HTTPError):
-            HTTP.get(f"{NODE1}/health", timeout=2)  # node 1 really is down
+            HTTP.get(f"{NODE1}/health", timeout=2)
         assert download(NODE2, random_cid) == data
         assert hashlib.sha256(download(NODE2, image_cid)).hexdigest() == image_sha
     finally:

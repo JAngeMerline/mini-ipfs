@@ -1,4 +1,3 @@
-"""HTTP API of the uploader. Run with: uvicorn uploader.main:create_app --factory"""
 import hashlib
 import logging
 import os

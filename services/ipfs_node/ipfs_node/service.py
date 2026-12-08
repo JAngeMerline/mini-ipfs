@@ -1,4 +1,3 @@
-"""Node logic: storing files, finding data on peers, replication and peer discovery."""
 import logging
 import threading
 from typing import BinaryIO, Iterator, Optional
@@ -31,9 +30,7 @@ class NodeService:
         self.chunk_size = chunk_size
         self.self_url = self_url
 
-    # ---------------------------------------------------------------- upload
     def add_file(self, stream: BinaryIO, name: str, content_type: str) -> tuple[str, Manifest]:
-        """Chunk a stream, store its blocks, then its manifest. Returns (manifest CID, manifest)."""
         refs, total = [], 0
         for chunk in iter_chunks(stream, self.chunk_size):
             ref = ChunkRef.of(chunk)
@@ -48,7 +45,6 @@ class NodeService:
         log.info("stored file %s (%s, %d bytes, %d chunks)", cid, name, total, len(refs))
         return cid, manifest
 
-    # ------------------------------------------------------------- retrieval
     def get_block(self, cid: str, local_only: bool = False,
                   prefer: Optional[str] = None) -> Optional[bytes]:
         """Block from local storage; failing that, from a peer (verified and saved locally)."""
@@ -88,7 +84,7 @@ class NodeService:
                 continue
             self.registry.mark_alive(peer)
             if raw is not None and compute_cid(raw) == cid:
-                Manifest.from_bytes(raw)  # reject garbage early
+                Manifest.from_bytes(raw)
                 return raw
         return None
 
@@ -125,9 +121,7 @@ class NodeService:
                 "blocks_local": len(self.storage.existing_blocks(cids))
                 if cids else 0}
 
-    # ----------------------------------------------------------- replication
     def replicate_to_peers(self, cid: str) -> list[dict]:
-        """Ask every known peer to pull the file from us now."""
         results = []
         for peer in self.registry.urls():
             try:
@@ -142,7 +136,6 @@ class NodeService:
         return results
 
     def sync_from_peers(self) -> int:
-        """Pull every file a live peer has and we lack. Returns how many were pulled."""
         local = set(self.storage.list_manifests())
         pulled = 0
         for peer in self.registry.alive_urls():
@@ -156,16 +149,14 @@ class NodeService:
                     continue
                 try:
                     self.ensure_local(cid, prefer=peer)
-                except Exception as exc:  # keep syncing the rest
+                except Exception as exc:
                     log.warning("sync of %s from %s failed: %s", cid, peer, exc)
                     continue
                 local.add(cid)
                 pulled += 1
         return pulled
 
-    # ------------------------------------------------------------ discovery
     def handle_announce(self, url: str, peers: list[str]) -> list[str]:
-        """A peer introduced itself: remember it and the peers it knows; tell it ours."""
         if self.registry.add(url):
             log.info("new peer joined: %s", url)
         self.registry.mark_alive(url)
@@ -175,7 +166,6 @@ class NodeService:
         return [self.self_url] + self.registry.urls()
 
     def gossip(self) -> None:
-        """Announce ourselves to every known peer and learn the peers they know."""
         for peer in self.registry.urls():
             try:
                 theirs = self.client.announce(peer, self.self_url, self.registry.urls())
@@ -191,8 +181,6 @@ class NodeService:
 
 
 class BackgroundSync(threading.Thread):
-    """Periodically gossips with peers and pulls files this node is missing."""
-
     def __init__(self, service: NodeService, interval: float):
         super().__init__(name="ipfs-sync", daemon=True)
         self.service = service

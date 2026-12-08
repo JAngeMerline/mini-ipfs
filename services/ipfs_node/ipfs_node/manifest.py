@@ -1,4 +1,3 @@
-"""File manifests: the ordered list of chunk CIDs that make up a file."""
 import json
 from dataclasses import dataclass
 from typing import Callable, Iterator, Optional
@@ -10,20 +9,16 @@ MANIFEST_VERSION = 1
 
 
 class ManifestError(ValueError):
-    """The manifest bytes are not a valid manifest."""
+    pass
 
 
 class BlockIntegrityError(Exception):
-    """A block does not match the CID or size the manifest gives for it."""
-
     def __init__(self, cid: str, reason: str):
         super().__init__(f"block {cid}: {reason}")
         self.cid = cid
 
 
 class MissingBlockError(LookupError):
-    """A block of the manifest could not be found."""
-
     def __init__(self, cid: str):
         super().__init__(f"block {cid} not found")
         self.cid = cid
@@ -107,7 +102,6 @@ def _is_nonneg_int(value) -> bool:
 def build_manifest(data: bytes, chunk_size: int, name: str = "file",
                    content_type: str = "application/octet-stream"
                    ) -> tuple[Manifest, dict[str, bytes]]:
-    """Chunk data in memory; return the manifest and its blocks keyed by CID."""
     chunks = split_into_chunks(data, chunk_size)
     blocks = {compute_cid(c): c for c in chunks}
     manifest = Manifest(name=name, content_type=content_type, size=len(data),

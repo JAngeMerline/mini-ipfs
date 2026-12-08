@@ -35,7 +35,7 @@ def test_generate_uploads_to_node():
     assert body["cid"] == "c" * 64
     png, _ = generate_png(3, 32, 32)
     assert body["sha256"] == hashlib.sha256(png).hexdigest()
-    assert png in received["body"]  # the PNG went inside the multipart body
+    assert png in received["body"]
     assert client.get("/uploads").json()[0]["cid"] == "c" * 64
 
 

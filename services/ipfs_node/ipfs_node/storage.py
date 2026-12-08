@@ -51,8 +51,6 @@ class Storage(ABC):
 
 
 class MemoryStorage(Storage):
-    """Non-persistent storage, used by tests and when DATABASE_URL is not set."""
-
     def __init__(self):
         self._lock = threading.Lock()
         self.blocks: dict[str, bytes] = {}
